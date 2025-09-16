@@ -1,0 +1,15 @@
+server:
+  port:8080
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tongue_db
+    username: postgres
+    password: '0516'
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+jwt:
+    secret: change-me-to-a-long-random-string-change-me-32bytes-at-least
+    expire-minutes: 120
