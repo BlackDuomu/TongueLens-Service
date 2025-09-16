@@ -23,12 +23,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBiz(BusinessException ex) {
-        return ResponseEntity.ok(ApiResponse.error(ex.getCode(), ex.getMessage()));
+        return ResponseEntity.ok(ApiResponse.error(ex.getErrorCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleAny(Exception ex) {
+        ex.printStackTrace(); // 在开发环境中打印堆栈跟踪
         return ResponseEntity.internalServerError()
-                .body(ApiResponse.error(ErrorCode.SYSTEM_ERROR, "Internal Server Error"));
+                .body(ApiResponse.error(ErrorCode.SYSTEM_ERROR));
     }
 }
