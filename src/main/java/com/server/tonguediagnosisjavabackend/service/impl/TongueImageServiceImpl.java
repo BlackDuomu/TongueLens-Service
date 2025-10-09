@@ -1,13 +1,10 @@
 package com.server.tonguediagnosisjavabackend.service.impl;
 
-import com.server.tonguediagnosisjavabackend.common.ErrorCode;
 import com.server.tonguediagnosisjavabackend.dto.UploadResultDTO;
 import com.server.tonguediagnosisjavabackend.entity.TongueImage;
-import com.server.tonguediagnosisjavabackend.exception.BusinessException;
-import com.server.tonguediagnosisjavabackend.integration.ObjectStorageService;
 import com.server.tonguediagnosisjavabackend.repository.TongueImageRepository;
 import com.server.tonguediagnosisjavabackend.service.TongueImageService;
-import com.server.tonguediagnosisjavabackend.util.FileNameUtil;
+import com.server.tonguediagnosisjavabackend.util.TongueImageStorageUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -17,80 +14,88 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
 
+/**
+ * 舌象图片服务实现
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class TongueImageServiceImpl implements TongueImageService {
 
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-    private static final List<String> ALLOWED_TYPES = Arrays.asList("image/jpeg", "image/png", "image/jpg");
-
+    private final TongueImageStorageUtil tongueImageStorageUtil;
     private final TongueImageRepository tongueImageRepository;
-    private final ObjectStorageService objectStorageService;
 
     @Override
+    @Transactional
     public UploadResultDTO upload(Long userId, MultipartFile file) {
-        validateImageFile(file);
-
         try {
-            String objectKey = FileNameUtil.generateUniqueFileName(file.getOriginalFilename());
-            String objectUrl = objectStorageService.uploadFile(file, objectKey);
-            String fileHash = FileNameUtil.calculateFileHash(file.getBytes());
+            // 上传文件到存储服务
+            String objectUrl = tongueImageStorageUtil.uploadTongueImage(userId, file);
 
+            // 生成文件哈希（简单实现）
+            String fileHash = generateFileHash(file);
+
+            // 保存到数据库
             TongueImage tongueImage = TongueImage.builder()
                     .userId(userId)
                     .objectUrl(objectUrl)
                     .originalName(file.getOriginalFilename())
                     .hash(fileHash)
+                    .fileSize(file.getSize())
                     .uploadedAt(LocalDateTime.now())
                     .build();
 
             TongueImage saved = tongueImageRepository.save(tongueImage);
 
-            log.info("舌象图片上传成功: userId={}, imageId={}, objectUrl={}", userId, saved.getId(), objectUrl);
-
             return UploadResultDTO.builder()
-                    .imageId(saved.getId())
-                    .objectUrl(objectUrl)
-                    .originalName(file.getOriginalFilename())
-                    .fileSize(file.getSize())
+                    .id(saved.getId())
+                    .objectUrl(saved.getObjectUrl())
+                    .originalName(saved.getOriginalName())
                     .uploadedAt(saved.getUploadedAt().toString())
+                    .fileSize(file.getSize())
+                    .contentType(file.getContentType())
                     .build();
 
         } catch (Exception e) {
-            log.error("舌象图片上传失败: userId={}, fileName={}, 错误: {}", userId, file.getOriginalFilename(), e.getMessage(), e);
-            throw new BusinessException(ErrorCode.UPLOAD_FAILED, "文件上传失败: " + e.getMessage());
-        }
-    }
-
-    private void validateImageFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAM_MISSING, "文件不能为空");
-        }
-
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new BusinessException(ErrorCode.FILE_SIZE_EXCEEDED);
-        }
-
-        if (!ALLOWED_TYPES.contains(file.getContentType())) {
-            throw new BusinessException(ErrorCode.FILE_TYPE_NOT_SUPPORTED);
+            log.error("Failed to upload tongue image for user: {}", userId, e);
+            throw new RuntimeException("文件上传失败: " + e.getMessage(), e);
         }
     }
 
     @Override
-    @Transactional(readOnly = true)
+    public Page<TongueImage> findByUserId(Long userId, Pageable pageable) {
+        return tongueImageRepository.findByUserIdOrderByUploadedAtDesc(userId, pageable);
+    }
+
+    @Override
     public TongueImage findById(Long id) {
         return tongueImageRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.TONGUE_IMAGE_NOT_FOUND));
+                .orElseThrow(() -> new RuntimeException("舌象图片不存在，ID: " + id));
+    }
+
+    /**
+     * 生成文件哈希（简单实现）
+     */
+    private String generateFileHash(MultipartFile file) {
+        return String.valueOf((file.getOriginalFilename() + file.getSize() + System.currentTimeMillis()).hashCode());
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Page<TongueImage> findByUserId(Long userId, Pageable pageable) {
-        return tongueImageRepository.findByUserId(userId, pageable);
+    @Transactional
+    public void deleteById(Long id) {
+        TongueImage tongueImage = findById(id);
+
+        try {
+            // 从存储服务删除文件
+            tongueImageStorageUtil.deleteTongueImage(tongueImage.getObjectUrl());
+        } catch (Exception e) {
+            log.error("Failed to delete file from storage: {}", tongueImage.getObjectUrl(), e);
+            // 继续删除数据库记录，即使文件删除失败
+        }
+
+        // 从数据库删除记录
+        tongueImageRepository.deleteById(id);
+        log.info("Deleted tongue image record: {}", id);
     }
 }

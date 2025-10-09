@@ -13,3 +13,4 @@ public interface TongueImageRepository extends JpaRepository<TongueImage, Long> 
 
     Page<TongueImage> findByUserId(Long userId, Pageable pageable);
 }
+

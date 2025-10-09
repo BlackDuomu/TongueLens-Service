@@ -1,5 +1,6 @@
 server:
-  port:8080
+  address: 0.0.0.0
+  port: 8080
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/tongue_db
@@ -10,6 +11,27 @@ spring:
       ddl-auto: update
     open-in-view: false
     show-sql: false
-jwt:
-  secret: ${JWT_SECRET:please-change-to-a-strong-random-secret-string-at-least-32-bytes}
-  expire-minutes: 120
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+# jwt 配置已删除，彻底开放接口
+
+# 存储配置
+storage:
+  type: minio # 可选值: local, minio
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:tongue-images}
+    base-url: ${MINIO_BASE_URL:http://localhost:9000}
+  local:
+    base-path: ${LOCAL_STORAGE_PATH:./uploads}
+    base-url: ${LOCAL_BASE_URL:http://localhost:8080/uploads}
+
+# AI服务配置
+ai:
+  base-url: ${AI_SERVICE_URL:http://localhost:9001}
+  timeout: 5000

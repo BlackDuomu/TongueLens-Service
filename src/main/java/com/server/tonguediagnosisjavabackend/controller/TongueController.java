@@ -5,18 +5,18 @@ import com.server.tonguediagnosisjavabackend.dto.UploadResultDTO;
 import com.server.tonguediagnosisjavabackend.entity.TongueImage;
 import com.server.tonguediagnosisjavabackend.service.TongueImageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-
+/**
+ * 舌象图片控制器
+ */
+@Slf4j
 @RestController
 @RequestMapping("/api/tongue")
 @RequiredArgsConstructor
@@ -27,51 +27,124 @@ public class TongueController {
     /**
      * 上传舌象图片
      */
-    @PostMapping("/upload")
-    public ResponseEntity<ApiResponse<UploadResultDTO>> upload(
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<UploadResultDTO> uploadTongueImage(
             @RequestParam("file") MultipartFile file,
-            Authentication authentication) {
+            @RequestParam("userId") Long userId) {
 
-        // 从JWT中获取用户ID
-        Long userId = Long.parseLong(authentication.getName());
+        try {
+            log.info("User {} uploading tongue image: {}", userId, file.getOriginalFilename());
 
-        UploadResultDTO result = tongueImageService.upload(userId, file);
-        return ResponseEntity.ok(ApiResponse.success(result));
-    }
+            UploadResultDTO result = tongueImageService.upload(userId, file);
 
-    /**
-     * 获取用户的舌象图片列表（分页）
-     */
-    @GetMapping("/list")
-    public ResponseEntity<ApiResponse<Page<TongueImage>>> getTongueImages(
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            Authentication authentication) {
+            return ApiResponse.success(result, "图片上传成功");
 
-        Long userId = Long.parseLong(authentication.getName());
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by("uploadedAt").descending());
-        Page<TongueImage> tongueImages = tongueImageService.findByUserId(userId, pageable);
-
-        return ResponseEntity.ok(ApiResponse.success(tongueImages));
-    }
-
-    /**
-     * 获取指定舌象图片详情
-     */
-    @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<TongueImage>> getTongueImage(
-            @PathVariable Long id,
-            Authentication authentication) {
-
-        TongueImage tongueImage = tongueImageService.findById(id);
-
-        // 验证用户权限
-        Long userId = Long.parseLong(authentication.getName());
-        if (!tongueImage.getUserId().equals(userId)) {
-            return ResponseEntity.status(403).body(ApiResponse.error(3001, "无权访问该资源"));
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid file upload request: {}", e.getMessage());
+            return ApiResponse.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("Failed to upload tongue image", e);
+            return ApiResponse.error("图片上传失败，请重试");
         }
+    }
 
-        return ResponseEntity.ok(ApiResponse.success(tongueImage));
+    /**
+     * 分页查询用户的舌象图片
+     */
+    @GetMapping("/images")
+    public ApiResponse<Page<TongueImage>> getUserTongueImages(
+            @RequestParam("userId") Long userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        try {
+            Pageable pageable = PageRequest.of(page, size);
+            Page<TongueImage> images = tongueImageService.findByUserId(userId, pageable);
+
+            return ApiResponse.success(images, "查询成功");
+
+        } catch (Exception e) {
+            log.error("Failed to query tongue images for user", e);
+            return ApiResponse.error("查询失败，请重试");
+        }
+    }
+
+    /**
+     * 根据ID查询舌象图片详情
+     */
+    @GetMapping("/images/{id}")
+    public ApiResponse<TongueImage> getTongueImageById(
+            @PathVariable Long id,
+            @RequestParam("userId") Long userId) {
+
+        try {
+            TongueImage image = tongueImageService.findById(id);
+
+            // 验证图片所有权
+            if (!image.getUserId().equals(userId)) {
+                return ApiResponse.error("无权访问该图片");
+            }
+
+            return ApiResponse.success(image, "查询成功");
+
+        } catch (RuntimeException e) {
+            log.warn("Tongue image not found: {}", id);
+            return ApiResponse.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("Failed to query tongue image: {}", id, e);
+            return ApiResponse.error("查询失败，请重试");
+        }
+    }
+
+    /**
+     * 删除舌象图片
+     */
+    @DeleteMapping("/images/{id}")
+    public ApiResponse<Void> deleteTongueImage(
+            @PathVariable Long id,
+            @RequestParam("userId") Long userId) {
+
+        try {
+            // 先查询图片确认所有权
+            TongueImage image = tongueImageService.findById(id);
+            if (!image.getUserId().equals(userId)) {
+                return ApiResponse.error("无权删除该图片");
+            }
+
+            tongueImageService.deleteById(id);
+
+            log.info("User {} deleted tongue image: {}", userId, id);
+            return ApiResponse.success(null, "图片删除成功");
+
+        } catch (RuntimeException e) {
+            log.warn("Failed to delete tongue image: {}", e.getMessage());
+            return ApiResponse.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("Failed to delete tongue image: {}", id, e);
+            return ApiResponse.error("删除失败，请重试");
+        }
+    }
+
+    /**
+     * 获取用户上传统计信息
+     */
+    @GetMapping("/stats")
+    public ApiResponse<Object> getUserUploadStats(@RequestParam("userId") Long userId) {
+        try {
+            Pageable pageable = PageRequest.of(0, 1);
+            Page<TongueImage> page = tongueImageService.findByUserId(userId, pageable);
+
+            return ApiResponse.success(
+                    new Object() {
+                        public final long totalImages = page.getTotalElements();
+                        public final long totalPages = page.getTotalPages();
+                    },
+                    "统计查询成功"
+            );
+
+        } catch (Exception e) {
+            log.error("Failed to get upload stats", e);
+            return ApiResponse.error("统计查询失败");
+        }
     }
 }

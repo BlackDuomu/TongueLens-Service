@@ -7,7 +7,6 @@ import com.server.tonguediagnosisjavabackend.dto.RegisterRequest;
 import com.server.tonguediagnosisjavabackend.entity.User;
 import com.server.tonguediagnosisjavabackend.exception.BusinessException;
 import com.server.tonguediagnosisjavabackend.repository.UserRepository;
-import com.server.tonguediagnosisjavabackend.service.JwtService;
 import com.server.tonguediagnosisjavabackend.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,7 +23,6 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
 
     @Override
     public User register(RegisterRequest request) {
