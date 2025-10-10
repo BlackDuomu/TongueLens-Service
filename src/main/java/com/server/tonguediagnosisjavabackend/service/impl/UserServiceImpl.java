@@ -8,6 +8,7 @@ import com.server.tonguediagnosisjavabackend.entity.User;
 import com.server.tonguediagnosisjavabackend.exception.BusinessException;
 import com.server.tonguediagnosisjavabackend.repository.UserRepository;
 import com.server.tonguediagnosisjavabackend.service.UserService;
+import com.server.tonguediagnosisjavabackend.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public User register(RegisterRequest request) {
@@ -54,14 +56,14 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ErrorCode.PERMISSION_DENIED, "账户已被禁用");
         }
 
-        String token = jwtService.generateToken(user);
+        String token = jwtTokenProvider.generateToken(user);
 
         return LoginResponse.builder()
                 .token(token)
                 .userId(user.getId())
                 .username(user.getUsername())
                 .role(user.getRole())
-                .expiresIn(jwtService.getExpirationTime())
+                .expiresIn(jwtTokenProvider.getExpirationTime())
                 .build();
     }
 
@@ -78,14 +80,14 @@ public class UserServiceImpl implements UserService {
                 .build();
 
         User saved = userRepository.save(user);
-        String token = jwtService.generateToken(saved);
+        String token = jwtTokenProvider.generateToken(saved);
 
         return LoginResponse.builder()
                 .token(token)
                 .userId(saved.getId())
                 .username(saved.getUsername())
                 .role(saved.getRole())
-                .expiresIn(jwtService.getExpirationTime())
+                .expiresIn(jwtTokenProvider.getExpirationTime())
                 .build();
     }
 

@@ -5,6 +5,7 @@ import com.server.tonguediagnosisjavabackend.dto.LoginResponse;
 import com.server.tonguediagnosisjavabackend.dto.RegisterRequest;
 import com.server.tonguediagnosisjavabackend.entity.User;
 import com.server.tonguediagnosisjavabackend.repository.UserRepository;
+import com.server.tonguediagnosisjavabackend.security.JwtTokenProvider;
 import com.server.tonguediagnosisjavabackend.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +19,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtService;
 
     @Override
     public User register(RegisterRequest request) {
@@ -48,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
 
         return LoginResponse.builder()
                 .token(token)
+                .userId(user.getId())
                 .username(user.getUsername())
                 .role(user.getRole())
                 .expiresIn(jwtService.getExpirationTime())
@@ -60,6 +63,7 @@ public class AuthServiceImpl implements AuthService {
 
         return LoginResponse.builder()
                 .token(anonymousToken)
+                .userId(0L)
                 .username("anonymous")
                 .role("ANONYMOUS")
                 .expiresIn(jwtService.getExpirationTime())

@@ -294,3 +294,5 @@ resources/
 注册/登录、上传、分析、报告查询、免责声明、统一错误。
 
 
+### minio启动代码
+D:\minio\minio.exe server D:\minio\data\tongue-images

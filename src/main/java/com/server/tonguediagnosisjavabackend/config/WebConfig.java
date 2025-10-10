@@ -26,7 +26,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // 静态资源映射：/uploads/** -> 本地上传目录
+        // 静态资源映射：/uploads/** -> 本地上传目录（application.yml 的 storage.local.base-path）
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:" + uploadPath + "/");
     }

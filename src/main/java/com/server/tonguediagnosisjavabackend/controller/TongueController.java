@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,9 +31,10 @@ public class TongueController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<UploadResultDTO> uploadTongueImage(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("userId") Long userId) {
+            Authentication authentication) {
 
         try {
+            Long userId = Long.valueOf(authentication.getName());
             log.info("User {} uploading tongue image: {}", userId, file.getOriginalFilename());
 
             UploadResultDTO result = tongueImageService.upload(userId, file);
@@ -53,11 +55,12 @@ public class TongueController {
      */
     @GetMapping("/images")
     public ApiResponse<Page<TongueImage>> getUserTongueImages(
-            @RequestParam("userId") Long userId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication) {
 
         try {
+            Long userId = Long.valueOf(authentication.getName());
             Pageable pageable = PageRequest.of(page, size);
             Page<TongueImage> images = tongueImageService.findByUserId(userId, pageable);
 
@@ -75,9 +78,10 @@ public class TongueController {
     @GetMapping("/images/{id}")
     public ApiResponse<TongueImage> getTongueImageById(
             @PathVariable Long id,
-            @RequestParam("userId") Long userId) {
+            Authentication authentication) {
 
         try {
+            Long userId = Long.valueOf(authentication.getName());
             TongueImage image = tongueImageService.findById(id);
 
             // 验证图片所有权
@@ -102,9 +106,10 @@ public class TongueController {
     @DeleteMapping("/images/{id}")
     public ApiResponse<Void> deleteTongueImage(
             @PathVariable Long id,
-            @RequestParam("userId") Long userId) {
+            Authentication authentication) {
 
         try {
+            Long userId = Long.valueOf(authentication.getName());
             // 先查询图片确认所有权
             TongueImage image = tongueImageService.findById(id);
             if (!image.getUserId().equals(userId)) {
@@ -129,8 +134,9 @@ public class TongueController {
      * 获取用户上传统计信息
      */
     @GetMapping("/stats")
-    public ApiResponse<Object> getUserUploadStats(@RequestParam("userId") Long userId) {
+    public ApiResponse<Object> getUserUploadStats(Authentication authentication) {
         try {
+            Long userId = Long.valueOf(authentication.getName());
             Pageable pageable = PageRequest.of(0, 1);
             Page<TongueImage> page = tongueImageService.findByUserId(userId, pageable);
 
