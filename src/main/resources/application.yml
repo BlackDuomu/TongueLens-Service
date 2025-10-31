@@ -32,7 +32,7 @@ storage:
   local:
     # 本地存储根目录：Windows 默认使用 D:\tongue-diagnosis-uploads
     # 修改为其他目录：改成绝对路径，例如 E:\data\uploads 或 /data/tongue-uploads
-    base-path: D:/tongue-diagnosis-uploads
+    base-path: /www/wwwroot
     # 对外访问的基准 URL（与 WebConfig 的静态资源映射保持一致）
     base-url: http://localhost:8080/uploads
 
