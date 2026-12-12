@@ -20,4 +20,4 @@ This repository contains the companion service for the Android submission. Hanya
 
 ## Portfolio
 
-[Project case study](https://blackduomu.github.io/portfolio/projects/tonguelens/)
+[Project case study](https://blackduomu.com/projects/tonguelens/)
