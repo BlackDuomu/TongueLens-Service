@@ -1,6 +1,6 @@
-# BenCao Java Service
+# TongueLens Service
 
-This Java service supports the [BenCao Android research prototype](https://github.com/BlackDuomu/tonguediagnosisfrontend).
+This Java service supports the photo upload and response flow in the [TongueLens Android prototype](https://github.com/BlackDuomu/TongueLens-Android).
 
 ## Stack
 
@@ -16,8 +16,8 @@ Use synthetic data to exercise the application workflow. Use local test doubles 
 
 ## Outcome and contribution
 
-This repository contains the service layer for the student prototype. Hanyao Zhang led the larger project and implemented the main Android client workflow.
+This repository contains the companion service for the Android submission. Hanyao Zhang implemented the main Android client workflow.
 
 ## Portfolio
 
-[Project case study](https://blackduomu.github.io/portfolio/projects/bencao/)
+[Project case study](https://blackduomu.github.io/portfolio/projects/tonguelens/)
